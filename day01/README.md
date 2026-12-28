@@ -93,6 +93,7 @@ Each exercise has its tests in its own `src/` folder, so run the same two comman
 - **`NumberFormatException`**: `Double.parseDouble` was given something that isn't a number, like `23,5` or an empty line. Use a dot for decimals.
 - **The log says `true` instead of `yes`**: use `allRipe ? "yes" : "no"`, which picks one of two texts depending on the boolean.
 - **Still stuck?** Read `_end/src/HarvestLog.java` once, close it, then write your own version from memory.
+- **Thinking of asking an AI?** Try by yourself first, then ask for a hint, not the answer. [Working With AI in This Course](../WORKING_WITH_AI.md) shows how.
 
 ## ✅ Checklist
 - [ ] Declared an `int`, a `double`, a `boolean` and a `String`

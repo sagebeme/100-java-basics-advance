@@ -207,6 +207,7 @@ To put it online, import the repo into Netlify (`netlify.toml` is already set up
    - Each day has its own folder (day01, day02, etc.)
    - Read the README.md for each day
    - Write your code the way [CODING_RULES.md](CODING_RULES.md) describes: one page of habits (say what "done" means, write only what's asked, a failing test before a bug fix, no hidden errors) that every day assumes
+   - Using ChatGPT, Copilot, Claude or another AI tool? Read [WORKING_WITH_AI.md](WORKING_WITH_AI.md) first: how to use one as a tutor and still learn. You never need one, or a paid plan, for this course
    - Complete the exercises and projects
    - Commit your progress daily
 

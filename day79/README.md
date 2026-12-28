@@ -116,7 +116,7 @@ When you finish, `git diff src/main` should show nothing: every break is undone.
 
 ### Weak tests to practise on
 
-These were **written by hand for this lesson as an example of weak tests**; no AI wrote them. Save them as `day79/src/test/java/com/learning/WeakBookServiceTest.java`, and use `-Dtest=WeakBookServiceTest` in the steps above.
+These are **a made-up example of weak tests**, with their gaps put in on purpose. They aren't a real AI tool's answer to the question above. Save them as `day79/src/test/java/com/learning/WeakBookServiceTest.java`, and use `-Dtest=WeakBookServiceTest` in the steps above.
 
 ```java
 package com.learning;

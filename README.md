@@ -24,7 +24,7 @@ Real-world Java with a Kenyan setting: dates and email, HTTP APIs and JSON, secr
 Advanced frameworks, databases, REST APIs, authentication, data science, and advanced projects.
 
 ### 👨‍💻 Professional (Days 81-100)
-Portfolio projects, enterprise patterns, microservices, and professional-level applications.
+Portfolio projects, enterprise patterns, choosing between one program and several, and professional-level applications.
 
 ## 🛠️ Tools and Technologies
 

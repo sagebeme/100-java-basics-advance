@@ -58,6 +58,32 @@ mvn spring-boot:run
 
 Open <http://localhost:8080>, fill a cart, and pay with `4242 4242 4242 4242` (any future date, any CVV).
 
+## 🧱 One program or several?
+
+Zawadi's shop is a **monolith**: one program that does everything, from the catalogue to the orders. The other way is **microservices**: several small programs, each doing one job, that talk to each other over a network. You could have a stock service and an order service, each with its own database.
+
+**What one program gives you.** Look at `checkout` in `OrderService`. It checks the stock, charges the card, saves the order, and takes the items off the stock. The order and the stock are in the same database, and `@Transactional` covers both. If reducing the stock crashes, the order is undone too.
+
+**What breaks if you split it.** With two databases, an ordinary `@Transactional` can't cover both. The order service saves "2 keyboards, paid", then calls the stock service, and the network drops. Now there's a paid order, but the shop still thinks it has those 2 keyboards and can sell them again. You'd have to write the repair yourself: try again, or cancel the order and refund the card, and decide what to do if the refund fails too.
+
+**You already have one split.** A real payment provider is someone else's program across a network, hidden behind `PaymentGateway`. `checkout` charges the card *before* it saves the order. If saving then fails, the database undoes its own changes, but it can't undo the charge: the customer has paid and there is no order. A real shop needs a plan for that, such as a refund, or a regular check that every charge has an order.
+
+**What else splitting costs.** Every call to another service can be slow or fail. There are more programs to deploy, more logs to watch when something goes wrong, and more doors to lock.
+
+| Keep one program when... | Think about splitting when... |
+|---|---|
+| the team is small, or just starting | several teams keep blocking each other's releases |
+| you're still finding out what the app should do | one part needs far more computers than the rest |
+| things must be saved together or not at all, like money and orders | one part must keep working when another breaks |
+
+**A mistake to split:** this shop today. It's one stall with a few products, and splitting orders from stock would add the problems above and solve none.
+
+**Could make sense later:** suppose Zawadi sells across Kenya and adds a service that makes product videos. That work is heavy, and it can wait or fail without stopping a sale. It could run as its own program, while orders and stock stay together.
+
+**Rule of thumb:** start with one tidy program, and split off a part only when you can name the problem it solves.
+
+Read more: Martin Fowler's [Monolith First](https://martinfowler.com/bliki/MonolithFirst.html) and [Microservice Trade-Offs](https://martinfowler.com/articles/microservice-trade-offs.html), and the [saga pattern](https://microservices.io/patterns/data/saga.html), which is the "write the repair yourself" idea in full.
+
 ## 🆘 Stuck?
 
 - **Totals like `$45.989999999`**: a price is a `double`. Use cents.

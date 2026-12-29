@@ -35,6 +35,11 @@ public class Cart implements Serializable {
         }
     }
 
+    /** Swaps in today's version of a product that's already in the cart, keeping the quantity. */
+    public void refreshProduct(Product product) {
+        items.computeIfPresent(product.getId(), (id, item) -> new CartItem(product, item.getQuantity()));
+    }
+
     public void removeItem(Long productId) {
         items.remove(productId);
     }

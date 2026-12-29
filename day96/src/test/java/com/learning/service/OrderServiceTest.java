@@ -51,7 +51,7 @@ class OrderServiceTest {
     }
 
     @Test
-    void anApprovedPaymentProducesAPaidOrderAndClearsTheCart() {
+    void anApprovedPaymentProducesAPaidOrderAndReducesTheStock() {
         when(paymentGateway.charge(any())).thenReturn(new PaymentResult(true, "tx-123", "Payment approved"));
 
         CustomerOrder order = orderService.checkout(cart, "buyer@example.com", new PaymentRequest(1000, "4242424242424242", 12, 2030, "123"));
@@ -60,7 +60,7 @@ class OrderServiceTest {
         assertEquals("tx-123", order.getTransactionId());
         assertEquals(1000, order.getTotalCents());
         assertEquals(1, order.getLineItems().size());
-        assertTrue(cart.isEmpty());
+        assertFalse(cart.isEmpty(), "the caller empties the cart, once the order is safely saved");
         assertEquals(8, widget.getStock(), "the 2 sold come off the stock");
     }
 
@@ -89,6 +89,27 @@ class OrderServiceTest {
     }
 
     @Test
+    void aPriceThatChangedSinceItWasPutInTheCartIsShownBeforeAnyoneIsCharged() {
+        when(productRepository.findById(1L)).thenReturn(Optional.of(new Product(1L, "Widget", "desc", 700, 10)));
+        PaymentRequest card = new PaymentRequest(1000, "4242424242424242", 12, 2030, "123");
+
+        IllegalStateException e = assertThrows(IllegalStateException.class, () ->
+                orderService.checkout(cart, "buyer@example.com", card));
+
+        assertTrue(e.getMessage().contains("Widget now costs $7.00"), e.getMessage());
+        verify(paymentGateway, never()).charge(any());
+        assertEquals(1400, cart.getTotalCents(), "the cart shows the new price");
+
+        // The customer has seen the new total and pays again: that's what they're charged.
+        when(paymentGateway.charge(any())).thenReturn(new PaymentResult(true, "tx-2", "ok"));
+        CustomerOrder order = orderService.checkout(cart, "buyer@example.com", card);
+
+        verify(paymentGateway).charge(argThat(req -> req.amountCents() == 1400));
+        assertEquals(1400, order.getTotalCents());
+        assertEquals(700, order.getLineItems().get(0).getUnitPriceCents());
+    }
+
+    @Test
     void checkingOutAnEmptyCartThrowsAndNeverChargesThePaymentGateway() {
         Cart emptyCart = new Cart();
 
@@ -100,11 +121,9 @@ class OrderServiceTest {
     @Test
     void theChargedAmountMatchesTheCartTotalRegardlessOfWhatThePaymentRequestSaid() {
         when(paymentGateway.charge(any())).thenReturn(new PaymentResult(true, "tx-1", "ok"));
-        int cartTotalBeforeCheckout = cart.getTotalCents(); // checkout clears the cart on approval
 
         orderService.checkout(cart, "buyer@example.com", new PaymentRequest(999999, "4242424242424242", 12, 2030, "123"));
 
-        verify(paymentGateway).charge(argThat(req -> req.amountCents() == cartTotalBeforeCheckout));
-        assertEquals(1000, cartTotalBeforeCheckout);
+        verify(paymentGateway).charge(argThat(req -> req.amountCents() == 1000));
     }
 }

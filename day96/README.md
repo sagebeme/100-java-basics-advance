@@ -18,7 +18,7 @@ Real card payments need a merchant account, so the shop uses a `PaymentGateway` 
 - Keep a cart in the HTTP session, and recalculate the total on the server
 - Hide the payment provider behind an interface, and test both approval and decline
 - Validate card numbers with the Luhn checksum
-- Check stock before charging, and reduce it after a sale, in one transaction
+- Check stock and prices before charging, and reduce the stock after a sale, in one transaction
 - Record declined orders too, and show each visitor only their own orders
 
 ## 🧰 What you'll use
@@ -31,6 +31,10 @@ Real card payments need a merchant account, so the shop uses a `PaymentGateway` 
 
 **Stock, in a transaction.** The cart was filled from the session, maybe hours ago. Before charging, `checkout` reloads each product and refuses if there aren't enough ("Only 3 USB-C Hub left"). After an approved payment it takes them off the stock. `@Transactional` makes the stock change and the order one unit: both saved, or neither.
 
+**Prices change too.** The cart also remembers the price from when you added the item. If Zawadi has changed it since, `checkout` charges nothing: it puts the new price in the cart and says "USB-C Hub now costs $39.99. Please check the new total, then pay again." Charging the old price would cost Zawadi money, and quietly charging the new one would cheat the customer.
+
+**Empty the cart last.** With `@Transactional`, the order is only saved for good when `checkout` *returns*. So the controller empties the cart after that, and only if the order is `PAID`. The cart lives in the session, not the database: if `checkout` emptied it and saving then failed, the order would be undone but the cart would still be empty.
+
 **Whose order is it?** There are no accounts, so the session remembers the ids of the orders it placed. `/orders` lists only those, and `/orders/{id}` for anyone else's order answers 404, exactly as if it didn't exist, so nobody can read other customers' emails by guessing ids.
 
 **What's never stored:** the card number and CVV are used for the charge and then dropped. Orders keep only the result and a transaction id.
@@ -41,9 +45,9 @@ Real card payments need a merchant account, so the shop uses a `PaymentGateway` 
 
 1. `Product` (in cents, with stock), `Cart` and `CartItem`, with add, update, remove and clear.
 2. `PaymentGateway`, `PaymentRequest`, `PaymentResult`, and the simulated gateway with Luhn and expiry checks.
-3. `CustomerOrder`, `OrderLineItem`, `OrderStatus`, and `OrderService.checkout`: stock check, charge the server's total, record the order either way, reduce the stock and clear the cart only on approval.
-4. The controllers and pages: catalogue, cart, checkout (with errors), my orders, and an order's detail.
-5. Tests: the cart, the gateway's rules, checkout approved, declined, empty, over-stock and with a faked amount, and the whole flow through the web pages, including a stranger trying to see your order.
+3. `CustomerOrder`, `OrderLineItem`, `OrderStatus`, and `OrderService.checkout`: check the stock and the prices, charge the server's total, record the order either way, and reduce the stock only on approval.
+4. The controllers and pages: catalogue, cart, checkout (with errors, and emptying the cart once a paid order is saved), my orders, and an order's detail.
+5. Tests: the cart, the gateway's rules, checkout approved, declined, empty, over-stock, with a changed price and with a faked amount, and the whole flow through the web pages, including a stranger trying to see your order.
 6. Make it yours: price in KES and add M-Pesa as a second gateway (an STK push request, then a callback; see Daraja's sandbox), email a receipt, or add an admin page for stock.
 
 ## 🧪 Run it and test it
@@ -88,7 +92,7 @@ Read more: Martin Fowler's [Monolith First](https://martinfowler.com/bliki/Monol
 
 - **Totals like `$45.989999999`**: a price is a `double`. Use cents.
 - **The cart empties on every page**: it must live in the `HttpSession`, not in a field of the controller (which every visitor shares).
-- **A declined payment emptied the cart**: clear it only when the payment is approved.
+- **A declined payment emptied the cart**: clear it only when the order comes back `PAID`.
 - **Two customers bought the last item**: check stock inside the same transaction that reduces it. (Under heavy traffic you'd also lock the row, or use `@Version` for optimistic locking.)
 - **Anyone can open `/orders/5`**: tie orders to the session (or, with accounts, to the user) and answer 404 for anything else.
 
@@ -96,7 +100,7 @@ Read more: Martin Fowler's [Monolith First](https://martinfowler.com/bliki/Monol
 - [ ] Money in cents everywhere
 - [ ] A session cart, totals worked out on the server
 - [ ] A payment gateway interface with approval and decline tested
-- [ ] Stock checked before charging and reduced after
+- [ ] Stock and prices checked before charging, and stock reduced after
 - [ ] Each visitor sees only their own orders
 - [ ] Added KES and M-Pesa, receipts, or an admin page
 - [ ] Committed code to Git

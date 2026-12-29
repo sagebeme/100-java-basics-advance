@@ -2,6 +2,7 @@ package com.learning.controller;
 
 import com.learning.model.Cart;
 import com.learning.model.CustomerOrder;
+import com.learning.model.OrderStatus;
 import com.learning.payment.PaymentRequest;
 import com.learning.service.OrderService;
 import jakarta.servlet.http.HttpSession;
@@ -48,12 +49,16 @@ public class CheckoutController {
         try {
             order = orderService.checkout(cart, checkoutForm.getEmail(), paymentRequest);
         } catch (IllegalStateException e) {
-            // An empty cart, or not enough stock: explain on the checkout page; nothing was charged.
+            // An empty cart, not enough stock or a new price: explain on the checkout page; nothing was charged.
             model.addAttribute("cart", cart);
             model.addAttribute("checkoutError", e.getMessage());
             return "checkout";
         }
 
+        // checkout() has returned, so the order is saved for good: only now is it safe to empty the cart.
+        if (order.getStatus() == OrderStatus.PAID) {
+            cart.clear();
+        }
         CartSessionSupport.getMyOrderIds(session).add(order.getId());
         return "redirect:/orders/" + order.getId();
     }

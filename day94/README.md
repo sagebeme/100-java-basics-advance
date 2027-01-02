@@ -48,6 +48,55 @@ playerBullets.removeIf(b -> b.getBottom() < 0 || !b.isAlive());
 4. `SpaceInvadersApp`: keys, the loop and drawing.
 5. Make it yours: aliens that shoot back, three lives, shields that wear away, or a high score saved to a file.
 
+## ⏱️ A frame has a time limit
+
+At 60 frames a second, each frame has 1000 / 60 = 16.7 milliseconds. Moving the aliens, checking the hits and drawing must all fit in there. If they don't, the game stutters. Brian's laptop may be quick, but the café's computers are old, and that's where the game has to run.
+
+So don't guess whether it's fast enough. Measure. Save this as `src/test/java/com/portfolio/FrameBudget.java`:
+
+```java
+package com.portfolio;
+
+public class FrameBudget {
+    public static void main(String[] args) {
+        SpaceInvadersGame game = new SpaceInvadersGame(480, 600);
+        for (int frame = 1; frame <= 600; frame++) {              // ten seconds of play
+            game.shoot();
+            long start = System.nanoTime();
+            game.update(1.0 / 60);
+            double ms = (System.nanoTime() - start) / 1_000_000.0;
+            if (frame == 1 || ms > 16.7) {
+                System.out.printf("frame %d: %.2f ms%n", frame, ms);
+            }
+        }
+    }
+}
+```
+
+Run it from `day94`:
+
+```bash
+mvn -q test-compile
+java -cp target/classes:target/test-classes com.portfolio.FrameBudget
+```
+
+(On Windows, use `;` instead of `:`, and put quotes around the whole path.)
+
+**Before you run it:** which frame do you think is the slowest, and why?
+
+<details>
+<summary>What we saw</summary>
+
+The first one. On the laptop this was written on it took between 38 and 103 ms, at least twice the limit, and nearly every frame after it fitted. The first time Java meets a class, a stream or a lambda, it has to load it and set it up. After that it's ready.
+
+Without measuring, you might have rewritten the collision code, which was never the problem. A real fix is to run one `update` on a spare game while the start screen is showing, so that nobody sees the slow frame. We tried it: the first real frame then took about 1 ms.
+
+</details>
+
+**Measure your own program, not somebody else's.** In 2025 the game Helldivers 2 took up about 154 GB on a PC. It held [many files several times over](https://steamcommunity.com/games/553850/announcements/detail/543369627969783287), to help old hard disks load faster. The makers expected loading to be up to 10 times slower without the copies, based on figures from other games. When they [tested their own](https://steamcommunity.com/games/553850/announcements/detail/491583942944621372), it was a few seconds: most of the wait was the game building its levels, not reading the disk. Without the copies it's about 23 GB.
+
+If you add shields or return fire in step 5, run `FrameBudget` again afterwards.
+
 ## 🧪 Run it and test it
 
 Needs JDK 21 and Maven. From the repository root:
@@ -70,6 +119,7 @@ mvn javafx:run     # play: arrow keys and Space
 - [ ] Shooting with a cooldown, and hits that score
 - [ ] Waves that get faster, and game over
 - [ ] The game model tested without a window
+- [ ] Measured the frames against the 16.7 ms limit, and can say why the first is slow
 - [ ] Added return fire, lives, shields or a high score
 - [ ] Committed code to Git
 
